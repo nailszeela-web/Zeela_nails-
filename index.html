@@ -80,7 +80,7 @@ input::placeholder{color:var(--muted)}
 </head>
 <style>
 video{width:100%;border-radius:18px;margin-top:12px;background:#000;max-height:300px;object-fit:cover}
-#scanbox{margin-top:12px}#hit{margin-top:10px}
+.qr .box{padding:0;overflow:hidden}#big{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;align-content:center;gap:14px;padding:20px;color:#12302a;text-align:center}#big div{width:min(92vw,420px)}#big svg{width:100%;height:auto;display:block}#scanbox{margin-top:12px}#hit{margin-top:10px}
 .err{color:var(--muted);font-size:13px;margin:8px 0 0}
 </style>
 <body>
@@ -115,7 +115,7 @@ video{width:100%;border-radius:18px;margin-top:12px;background:#000;max-height:3
       <div class="glass card">
         <div class="qr">
           <div class="box" id="qr"></div>
-          <div><h2>Tu código</h2><p class="small" style="margin:0">Mostralo en la caja para sumar tu sello. Para tenerla siempre a mano: en iPhone tocá Compartir y “Agregar a inicio”; en Android, el menú ⋮ y “Agregar a pantalla de inicio”.</p></div>
+          <div><h2>Tu código</h2><p class="small" style="margin:0">Mostralo en la caja para sumar tu sello. Para tenerla siempre a mano: en iPhone tocá Compartir y “Agregar a inicio”; en Android, el menú ⋮ y “Agregar a pantalla de inicio”.</p><button class="btn ghost" id="zoom" style="margin-top:10px">Agrandar código</button></div>
         </div>
       </div>
     </div>
@@ -152,6 +152,7 @@ video{width:100%;border-radius:18px;margin-top:12px;background:#000;max-height:3
   </section>
 </main>
 
+<div id="big" hidden><div id="bigqr"></div><p>Mostrá este código en la caja. Tocá para cerrar.</p></div>
 <script type="module">
 const cfg={apiKey:"AIzaSyBHd1293qsYvV6ixAhEdMHmMU3JKJtTBH0",authDomain:"zeela-eba30.firebaseapp.com",projectId:"zeela-eba30",storageBucket:"zeela-eba30.firebasestorage.app",messagingSenderId:"258511613262",appId:"1:258511613262:web:3c67233e54882e1288021f"};
 const TOT=6,KEYT="zeela-token",U="https://www.gstatic.com/firebasejs/10.12.2/";
@@ -160,7 +161,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const NAIL='<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 29V11a9 9 0 0 1 18 0v18z"/></svg>';
 const LOGO=document.querySelector(".brand img").src;
 const dots=n=>Array.from({length:TOT},(_,k)=>`<span class="${k<n?"on":""}"></span>`).join("");
-const qr=(el,t)=>{try{const q=qrcode(0,"M");q.addData(t);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){el.textContent=t}};
+const qr=(el,t)=>{try{const q=qrcode(0,"L");q.addData(t);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true})}catch(e){el.textContent=t}};
 function tab(a){$("v1").hidden=a!==1;$("v2").hidden=a!==2;$("t1").setAttribute("aria-selected",a===1);$("t2").setAttribute("aria-selected",a===2)}
 $("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
 
@@ -198,6 +199,8 @@ $("mk").onclick=async()=>{
   try{await F.setDoc(ref(token),{name:n.slice(0,40),stamps:0,redeemed:0,createdAt:F.serverTimestamp(),lastStamp:null});keep();watch()}
   catch(e){token=null;$("mk").disabled=false;$("regmsg").textContent="No se pudo crear la tarjeta. Revisá la conexión y las reglas de Firestore."}
 };
+$("zoom").onclick=()=>{qr($("bigqr"),"ZEELA:"+token);$("big").hidden=false};
+$("big").onclick=()=>{$("big").hidden=true};
 if(token){keep();watch()}else showReg();
 
 /* ---- salón ---- */
@@ -241,15 +244,26 @@ async function found(t){
   $("ok").onclick=async()=>{$("ok").disabled=true;if(await act(t,c))h.innerHTML=`<p class="small">Listo, ${esc(c.name)} ya está actualizada.</p>`};
 }
 $("scan").onclick=async()=>{
-  $("hit").innerHTML="";$("scanbox").hidden=false;$("scanmsg").textContent="Apuntá al código de la clienta";
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}
+  $("hit").innerHTML="";$("scanbox").hidden=false;$("scanmsg").textContent="Apuntá al código a unos 15 o 20 cm. Pedile que suba el brillo.";
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}})}
   catch(e){$("scanmsg").textContent="No se pudo abrir la cámara. Elegí a la clienta de la lista.";return}
   const v=$("vid");v.srcObject=stream;await v.play();
+  const tr=stream.getVideoTracks()[0];
+  try{const cp=tr.getCapabilities?tr.getCapabilities():{};if(cp.focusMode&&cp.focusMode.includes("continuous"))await tr.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}
   const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});
-  const tick=()=>{
-    if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
-      const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
-      if(r&&r.data.indexOf("ZEELA:")===0){stopScan();found(r.data.slice(6));return}}
+  let useBD="BarcodeDetector" in window,bd=null,busy=false;
+  try{if(useBD)bd=new BarcodeDetector({formats:["qr_code"]})}catch(e){useBD=false}
+  const hit=t=>{if(t&&t.indexOf("ZEELA:")===0){stopScan();found(t.slice(6));return true}return false};
+  const tick=async()=>{
+    if(!stream)return;
+    if(v.videoWidth&&!busy){
+      busy=true;
+      try{
+        if(useBD){const r=await bd.detect(v);if(r.length&&hit(r[0].rawValue))return}
+        else{c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:"attemptBoth"});if(r&&hit(r.data))return}
+      }catch(e){useBD=false}
+      busy=false;
+    }
     raf=requestAnimationFrame(tick);
   };
   tick();
