@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-save firebase-admin
-      - run: node scripts/send-push.mjs
+      - run: node .github/workflows/send-push.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           TITLE: ${{ inputs.title }}
