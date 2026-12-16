@@ -362,10 +362,10 @@ async function enablePush(){
     const reg=await navigator.serviceWorker.register("firebase-messaging-sw.js");
     await navigator.serviceWorker.ready;
     const tk=await M.getToken(M.getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:reg});
-    if(!tk){m("No se pudo activar. Probá de nuevo.");return}
+    if(!tk){m("No se pudo obtener el permiso de avisos. Probá de nuevo.");return}
     await F.updateDoc(ref(token),{fcm:tk});
     m("¡Listo! Te vamos a avisar.");
-  }catch(e){m("No se pudo activar los avisos. Probá de nuevo más tarde.")}
+  }catch(e){m("No se pudo activar los avisos. Código: "+((e&&(e.code||e.message))||"desconocido"))}
 }
 $("push").onclick=enablePush;
 $("bell").onclick=()=>{if(!token){tab(1);$("reg").scrollIntoView({behavior:"smooth"});return}if($("bell").classList.contains("on")){$("pushc").scrollIntoView({behavior:"smooth"});return}enablePush();$("pushc").scrollIntoView({behavior:"smooth"})};
