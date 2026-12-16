@@ -223,7 +223,11 @@ details.guide li{padding:3px 0}
         <div class="glass card">
           <h2>Promos al celular</h2>
           <p class="small" id="pcount" style="margin:0 0 8px"></p>
-          <p class="small" style="margin:0">Para mandar una promo: en Firebase entrá a Messaging, tocá “Nueva campaña”, elegí “Notificaciones”, escribí título y texto, elegí tu app web como destino y enviá.</p>
+          <input id="pt" value="Zeela Nails 💅" maxlength="60" aria-label="Título">
+          <textarea id="pb" maxlength="180" placeholder="Escribí tu promo o aviso"></textarea>
+          <label class="small" style="display:flex;align-items:center;margin:0 0 12px"><input type="checkbox" id="pw2" checked style="width:auto;margin:0 8px 0 0"> Mostrarlo también dentro de la tarjeta</label>
+          <button class="btn" id="psend">🔔 Enviar notificación a todas</button>
+          <p class="err" id="pmsg"></p>
         </div>
         <div class="glass card">
           <h2>Para mandar por WhatsApp</h2>
@@ -243,6 +247,10 @@ details.guide li{padding:3px 0}
           <label class="small" for="ci">Instagram (sin @)</label><input id="ci" maxlength="40">
           <button class="btn" id="cs">Guardar ajustes</button>
           <p class="err" id="cm"></p>
+          <label class="small" for="gh">Token de GitHub (solo para enviar notificaciones)</label>
+          <input id="gh" type="password" placeholder="Se guarda solo en este celu" autocomplete="off">
+          <button class="btn ghost" id="ghs">Guardar token</button>
+          <p class="err" id="ghm"></p>
         </div>
         <div class="glass card">
           <div class="qr"><div class="box" id="poster"></div><div><h2>Tu cartel</h2><p class="small" style="margin:0">Este QR lleva a la página. Imprimilo y pegalo en la caja.</p></div></div>
@@ -450,6 +458,29 @@ const saveCfg=async(o,el,ok)=>{try{await F.setDoc(cref,o,{merge:true});$(el).tex
 $("cs").onclick=()=>saveCfg({prize:$("cp").value.trim().slice(0,50)||DEF.prize,total:Math.max(3,Math.min(12,parseInt($("ct").value,10)||6)),wa:digits($("cw").value).slice(0,20),ig:$("ci").value.replace(/[@\s]/g,"").slice(0,40)},"cm","Ajustes guardados.");
 $("pub").onclick=()=>saveCfg({notice:$("nt").value.trim().slice(0,200)},"ntmsg","Aviso publicado.");
 $("unpub").onclick=()=>{$("nt").value="";saveCfg({notice:""},"ntmsg","Aviso quitado.")};
+const GH="zeela-gh";
+$("ghs").onclick=()=>{try{const v=$("gh").value.trim();if(v){localStorage.setItem(GH,v);$("gh").value="";$("ghm").textContent="Token guardado en este celu."}else{localStorage.removeItem(GH);$("ghm").textContent="Token borrado."}}catch(e){$("ghm").textContent="No se pudo guardar."}};
+let sure=false;const SEND="🔔 Enviar notificación a todas";
+$("psend").onclick=async()=>{
+  const m=t=>{$("pmsg").textContent=t};
+  const title=$("pt").value.trim()||"Zeela Nails",body=$("pb").value.trim();
+  let tk=null;try{tk=localStorage.getItem(GH)}catch(e){}
+  if(!body){m("Escribí el texto de la notificación.");return}
+  if(!tk){m("Primero guardá tu token de GitHub en Ajustes.");return}
+  if(!sure){sure=true;$("psend").textContent="¿Seguro? Tocá otra vez para enviar";setTimeout(()=>{sure=false;$("psend").textContent=SEND},6000);return}
+  sure=false;$("psend").textContent=SEND;$("psend").disabled=true;m("Enviando…");
+  try{
+    const owner=location.hostname.split(".")[0],repo=location.pathname.split("/")[1],api="https://api.github.com/repos/"+owner+"/"+repo;
+    const hd={Accept:"application/vnd.github+json",Authorization:"Bearer "+tk,"X-GitHub-Api-Version":"2022-11-28"};
+    const info=await fetch(api,{headers:hd});if(!info.ok)throw new Error("repositorio "+info.status);
+    const br=(await info.json()).default_branch||"main";
+    const r=await fetch(api+"/actions/workflows/send-push.yml/dispatches",{method:"POST",headers:{...hd,"Content-Type":"application/json"},body:JSON.stringify({ref:br,inputs:{title,body}})});
+    if(r.status!==204)throw new Error("envío "+r.status);
+    if($("pw2").checked)await saveCfg({notice:body.slice(0,200)},"pmsg","");
+    m("✅ Enviada. Les llega en 1 o 2 minutos.");$("pb").value="";
+  }catch(e){m("No se pudo enviar ("+(e.message||"error")+"). Revisá el token y que los archivos de GitHub Actions estén subidos.")}
+  $("psend").disabled=false;
+};
 
 function stopScan(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("scanbox").hidden=true}
 async function found(t){
