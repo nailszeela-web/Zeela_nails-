@@ -75,14 +75,27 @@ input::placeholder{color:var(--muted)}
 .msg .btns{display:flex;gap:8px;flex-wrap:wrap}
 [hidden]{display:none!important}
 .legal{text-align:center;font-size:12px;color:var(--muted);margin-top:22px}
+video{width:100%;border-radius:18px;margin-top:12px;background:#000;max-height:300px;object-fit:cover}
+#scanbox{margin-top:12px}#hit{margin-top:10px}
+.err{color:var(--muted);font-size:13px;margin:8px 0 0}
+.qr .box{padding:0;overflow:hidden}
+#big{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;align-content:center;gap:14px;padding:20px;color:#12302a;text-align:center}
+#big div{width:min(92vw,420px)}#big svg{width:100%;height:auto;display:block}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sub{grid-template-columns:repeat(4,1fr)}.sub button{font-size:13px;padding:9px 2px}
+textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.15);color:var(--ink);font:inherit;margin:8px 0 12px;resize:vertical;min-height:84px}
+textarea::placeholder{color:var(--muted)}
+label.small{display:block;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+.kpis div{padding:12px;border:1px solid var(--line);border-radius:16px}
+.kpis b{display:block;font-size:26px;font-weight:300}.kpis span{font-size:12px;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:8px;margin-top:10px}
+.bars div{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.bars em{display:block;font-style:normal;margin-bottom:3px}
+.bars i{display:block;background:var(--stamp);opacity:.85;border-radius:8px 8px 3px 3px;min-height:3px;margin-bottom:4px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 </head>
-<style>
-video{width:100%;border-radius:18px;margin-top:12px;background:#000;max-height:300px;object-fit:cover}
-.qr .box{padding:0;overflow:hidden}#big{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;align-content:center;gap:14px;padding:20px;color:#12302a;text-align:center}#big div{width:min(92vw,420px)}#big svg{width:100%;height:auto;display:block}#scanbox{margin-top:12px}#hit{margin-top:10px}
-.err{color:var(--muted);font-size:13px;margin:8px 0 0}
-</style>
 <body>
 <main>
   <header class="brand">
@@ -105,26 +118,28 @@ video{width:100%;border-radius:18px;margin-top:12px;background:#000;max-height:3
       <h2>Creá tu tarjeta</h2>
       <p class="small" style="margin:0">Dejá tu nombre una sola vez y listo. No descargás nada.</p>
       <input id="nm" placeholder="Tu nombre" autocomplete="given-name" maxlength="40">
+      <input id="ph" type="tel" placeholder="Tu WhatsApp (opcional, para avisos)" autocomplete="tel" maxlength="20">
       <button class="btn" id="mk">Crear mi tarjeta</button>
       <p class="err" id="regmsg"></p>
     </div>
 
     <div id="mine" hidden>
       <div class="glass card" id="card"></div>
-      <div class="glass note" id="notif"></div>
+      <div id="notes"></div>
       <div class="glass card">
         <div class="qr">
           <div class="box" id="qr"></div>
           <div><h2>Tu código</h2><p class="small" style="margin:0">Mostralo en la caja para sumar tu sello. Para tenerla siempre a mano: en iPhone tocá Compartir y “Agregar a inicio”; en Android, el menú ⋮ y “Agregar a pantalla de inicio”.</p><button class="btn ghost" id="zoom" style="margin-top:10px">Agrandar código</button></div>
         </div>
       </div>
+      <div class="glass card"><div class="btns" id="lkb"></div><button class="btn ghost" id="inst" hidden style="margin-top:8px">Instalar en mi celu</button></div>
     </div>
 
     <div class="glass card">
       <h2>Cómo funciona</h2>
       <div class="step"><i>1</i><p><b>Escaneás el QR del salón</b>Dejás tu nombre una vez y ya tenés tu tarjeta.</p></div>
       <div class="step"><i>2</i><p><b>Sumás un sello por visita</b>Mostrás tu código y Zeela lo escanea con su celu.</p></div>
-      <div class="step"><i>3</i><p><b>Llegás al premio</b>Con 6 sellos, tu semipermanente es gratis.</p></div>
+      <div class="step"><i>3</i><p><b>Llegás al premio</b>Completás la tarjeta y tu premio es gratis.</p></div>
     </div>
   </section>
 
@@ -136,104 +151,230 @@ video{width:100%;border-radius:18px;margin-top:12px;background:#000;max-height:3
       <button class="btn" id="go">Entrar</button>
       <p class="err" id="lmsg"></p>
     </div>
+
     <div id="pan" hidden>
-      <div class="glass card">
-        <div class="row"><h2>Sumar un sello</h2><button class="btn ghost" id="out">Salir</button></div>
-        <button class="btn" id="scan" style="margin-top:10px">Escanear QR de la clienta</button>
-        <div id="scanbox" hidden><video id="vid" playsinline muted></video><p class="small" id="scanmsg" style="text-align:center">Apuntá al código de la clienta</p><button class="btn ghost" id="stop">Cancelar</button></div>
-        <div id="hit"></div>
+      <div class="row" style="margin-bottom:12px"><span class="small">Panel del salón</span><button class="btn ghost" id="out">Salir</button></div>
+      <div class="glass seg sub" role="tablist">
+        <button id="p1" aria-selected="true">Clientas</button><button id="p2" aria-selected="false">Avisos</button><button id="p3" aria-selected="false">Números</button><button id="p4" aria-selected="false">Ajustes</button>
       </div>
-      <div class="glass card"><h2>Clientas</h2><div id="list"></div></div>
-      <div class="glass card"><h2>Avisos para mandar</h2><p class="small" style="margin:0 0 4px">Quién está por olvidarse de vos, con el mensaje listo.</p><div id="msgs"></div></div>
-      <div class="glass card">
-        <div class="qr"><div class="box" id="poster"></div><div><h2>Tu cartel</h2><p class="small" style="margin:0">Este QR lleva a la página. Imprimilo y pegalo en la caja.</p></div></div>
+
+      <div id="s1">
+        <div class="glass card">
+          <h2>Sumar un sello</h2>
+          <button class="btn" id="scan" style="margin-top:6px">Escanear QR de la clienta</button>
+          <div id="scanbox" hidden><video id="vid" playsinline muted></video><p class="small" id="scanmsg" style="text-align:center"></p><button class="btn ghost" id="stop">Cancelar</button></div>
+          <div id="hit"></div>
+        </div>
+        <div class="glass card">
+          <h2>Clientas</h2>
+          <input id="sr" placeholder="Buscar por nombre" style="margin-bottom:4px">
+          <div id="list"></div>
+        </div>
+      </div>
+
+      <div id="s2" hidden>
+        <div class="glass card">
+          <h2>Aviso para todas</h2>
+          <p class="small" style="margin:0">Lo ven en su tarjeta. Por ejemplo: promos, horarios o feriados.</p>
+          <textarea id="nt" maxlength="200" placeholder="Escribí tu aviso"></textarea>
+          <div class="btns"><button class="btn ghost" id="pub">Publicar aviso</button><button class="btn ghost" id="unpub">Quitar aviso</button></div>
+          <p class="err" id="ntmsg"></p>
+        </div>
+        <div class="glass card">
+          <h2>Avisos automáticos</h2>
+          <p class="small" style="margin:0">Cada clienta los ve sola en su tarjeta: cuando le falta poco, cuando hace mucho que no viene y un consejo de uñas distinto cada día.</p>
+        </div>
+        <div class="glass card">
+          <h2>Para mandar por WhatsApp</h2>
+          <p class="small" style="margin:0 0 4px">Si guardaste el número de la clienta, se abre su chat directo.</p>
+          <div id="msgs"></div>
+        </div>
+      </div>
+
+      <div id="s3" hidden><div class="glass card" id="stats"></div></div>
+
+      <div id="s4" hidden>
+        <div class="glass card">
+          <h2>Ajustes del salón</h2>
+          <label class="small" for="cp">Premio</label><input id="cp" maxlength="50">
+          <label class="small" for="ct">Sellos para el premio (3 a 12)</label><input id="ct" type="number" min="3" max="12">
+          <label class="small" for="cw">WhatsApp del salón para turnos (con código de país)</label><input id="cw" type="tel" placeholder="5491123456789" maxlength="20">
+          <label class="small" for="ci">Instagram (sin @)</label><input id="ci" maxlength="40">
+          <button class="btn" id="cs">Guardar ajustes</button>
+          <p class="err" id="cm"></p>
+        </div>
+        <div class="glass card">
+          <div class="qr"><div class="box" id="poster"></div><div><h2>Tu cartel</h2><p class="small" style="margin:0">Este QR lleva a la página. Imprimilo y pegalo en la caja.</p></div></div>
+        </div>
       </div>
     </div>
   </section>
 </main>
 
 <div id="big" hidden><div id="bigqr"></div><p>Mostrá este código en la caja. Tocá para cerrar.</p></div>
+
 <script type="module">
 const cfg={apiKey:"AIzaSyBHd1293qsYvV6ixAhEdMHmMU3JKJtTBH0",authDomain:"zeela-eba30.firebaseapp.com",projectId:"zeela-eba30",storageBucket:"zeela-eba30.firebasestorage.app",messagingSenderId:"258511613262",appId:"1:258511613262:web:3c67233e54882e1288021f"};
-const TOT=6,KEYT="zeela-token",U="https://www.gstatic.com/firebasejs/10.12.2/";
+const KEYT="zeela-token",U="https://www.gstatic.com/firebasejs/10.12.2/";
+let TOT=6;
+const DEF={prize:"Semipermanente gratis",total:6,wa:"",ig:"zeela_nails",notice:""};
+let CFG={...DEF};
+const TIPS=["Hidratá tus cutículas con aceite todas las noches: las uñas crecen más fuertes.","Usá guantes para lavar los platos: el agua caliente y el detergente debilitan las uñas.","No uses tus uñas como herramienta: abrir latas o despegar etiquetas las quiebra.","Un top coat nuevo cada 3 o 4 días alarga la vida de tu esmaltado.","Limá siempre en una sola dirección para que no se abran las puntas.","Si se te levanta un poco el semi, no lo arranques: pasá por el salón y lo arreglamos.","El semipermanente se renueva cada 2 o 3 semanas: ¿ya tenés crecimiento?"];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const digits=s=>String(s||"").replace(/\D/g,"");
 const NAIL='<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 29V11a9 9 0 0 1 18 0v18z"/></svg>';
 const LOGO=document.querySelector(".brand img").src;
 const dots=n=>Array.from({length:TOT},(_,k)=>`<span class="${k<n?"on":""}"></span>`).join("");
 const qr=(el,t)=>{try{const q=qrcode(0,"L");q.addData(t);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true})}catch(e){el.textContent=t}};
+const ds=c=>c.lastStamp&&c.lastStamp.toMillis?Math.floor((Date.now()-c.lastStamp.toMillis())/864e5):null;
 function tab(a){$("v1").hidden=a!==1;$("v2").hidden=a!==2;$("t1").setAttribute("aria-selected",a===1);$("t2").setAttribute("aria-selected",a===2)}
 $("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+function sub(n){for(let i=1;i<=4;i++){$("s"+i).hidden=i!==n;$("p"+i).setAttribute("aria-selected",i===n)}}
+for(let i=1;i<=4;i++)$("p"+i).onclick=()=>sub(i);
+let evp=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();evp=e;$("inst").hidden=false});
+$("inst").onclick=()=>{if(evp){evp.prompt();evp=null;$("inst").hidden=true}};
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60";document.body.appendChild(c);
+  const x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#f1ead2","#9db39f","#d9b79c","#ff7aa8","#ffd166"];
+  const p=Array.from({length:90},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,s:5+Math.random()*6,r:Math.random()*6,c:cols[Math.random()*cols.length|0]}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);p.forEach(a=>{a.x+=a.vx;a.y+=a.vy;a.r+=.1;x.save();x.translate(a.x,a.y);x.rotate(a.r);x.fillStyle=a.c;x.fillRect(-a.s/2,-a.s/2,a.s,a.s*.6);x.restore()});if(++t<180)requestAnimationFrame(f);else c.remove()})();
+}
 
 async function main(){
 const [{initializeApp},F,A]=await Promise.all([import(U+"firebase-app.js"),import(U+"firebase-firestore.js"),import(U+"firebase-auth.js")]);
 const app=initializeApp(cfg),db=F.getFirestore(app),auth=A.getAuth(app);
-const ref=t=>F.doc(db,"cards",t);
-const ds=c=>c.lastStamp&&c.lastStamp.toMillis?Math.floor((Date.now()-c.lastStamp.toMillis())/864e5):null;
+const ref=t=>F.doc(db,"cards",t),cref=F.doc(db,"config","salon");
+let token=null,unsub=null,prev=null,lastCard=null,user=null,cards=[],lunsub=null,stream=null,raf=0,openId=null,delId=null;
 
 /* ---- clienta ---- */
-let token=null,unsub=null,prev=null;
 try{token=new URLSearchParams(location.hash.slice(1)).get("c")||localStorage.getItem(KEYT)}catch(e){}
-const showReg=()=>{$("reg").hidden=false;$("mine").hidden=true};
-function drawCard(d){
-  $("reg").hidden=true;$("mine").hidden=false;
-  const n=Math.min(d.stamps,TOT),f=TOT-n;
-  $("card").innerHTML=`<div class="row"><b style="font-weight:500">Zeela Nails</b><span class="small">${n} de ${TOT} sellos</span></div><div class="big">${f>0?(f===1?"Te falta 1":"Te faltan "+f):"Premio listo"}</div><div class="grid">${Array.from({length:TOT},(_,i)=>i<n?`<div class="slot on">${NAIL}</div>`:'<div class="slot"></div>').join("")}</div><div class="foot"><span class="small">Clienta<b style="color:var(--ink)">${esc(d.name)}</b></span><span class="small r">Premio<b style="color:var(--ink)">Semipermanente gratis</b></span></div>`;
-  const t=prev!==null&&n>prev?"¡Sumaste un sello! "+(f>0?"Te faltan "+f+".":"Tu semi es gratis."):f===1?d.name+", te falta 1 para tu semi gratis":f<=0?d.name+", tu semipermanente te espera":d.name+", te faltan "+f+" para tu semi gratis";
-  prev=n;
-  $("notif").innerHTML=`<img src="${LOGO}" alt=""><div>${esc(t)}<small>Zeela Nails · ahora</small></div>`;
+const showReg=()=>{$("reg").hidden=false;$("mine").hidden=true;lastCard=null};
+function autoNote(d,inc,n,f,pz){
+  if(inc)return n>=TOT?`¡Completaste tu tarjeta! Tu ${pz} es gratis 🎉`:`¡Sumaste un sello! Te faltan ${f}.`;
+  const days=ds(d);
+  if(f<=0)return `${d.name}, tu ${pz} te espera. ¿Cuándo venís?`;
+  if(f===1)return `${d.name}, te falta 1 sello para tu ${pz} 💅`;
+  if(days!==null&&days>=21)return `${d.name}, ¿tenés crecimiento? Hace ${days} días que no venís. Te esperamos ✨`;
+  if(f===2)return `Falta poco, ${d.name}: 2 sellos para tu ${pz}`;
+  return `${d.name}, ya sumaste ${n} de ${TOT} sellos.`;
+}
+function drawCard(d,inc){
+  lastCard=d;$("reg").hidden=true;$("mine").hidden=false;
+  const n=Math.min(d.stamps,TOT),f=TOT-n,pz=CFG.prize.toLowerCase();
+  $("card").innerHTML=`<div class="row"><b style="font-weight:500">Zeela Nails</b><span class="small">${n} de ${TOT} sellos</span></div><div class="big">${f>0?(f===1?"Te falta 1":"Te faltan "+f):"Premio listo"}</div><div class="grid">${Array.from({length:TOT},(_,i)=>i<n?`<div class="slot on">${NAIL}</div>`:'<div class="slot"></div>').join("")}</div><div class="foot"><span class="small">Clienta<b style="color:var(--ink)">${esc(d.name)}</b></span><span class="small r">Premio<b style="color:var(--ink)">${esc(CFG.prize)}</b></span></div>`;
+  const ns=[];
+  if(CFG.notice)ns.push({t:CFG.notice,s:"Aviso de Zeela Nails"});
+  ns.push({t:autoNote(d,inc,n,f,pz),s:"Zeela Nails · ahora"});
+  ns.push({t:TIPS[(Date.now()/864e5|0)%TIPS.length],s:"Consejo del día"});
+  $("notes").innerHTML=ns.map(x=>`<div class="glass note"><img src="${LOGO}" alt=""><div>${esc(x.t)}<small>${esc(x.s)}</small></div></div>`).join("");
+  const w=digits(CFG.wa),ig=String(CFG.ig||"").replace(/[@\s]/g,"");
+  $("lkb").innerHTML=(w?`<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${encodeURIComponent("Hola Zeela! Soy "+d.name+", quiero pedir un turno 💅")}">Pedir turno</a>`:"")+(ig?`<a class="btn ghost" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(ig)}">Instagram</a>`:"");
   qr($("qr"),"ZEELA:"+token);
+  if(inc&&n>=TOT)confetti();
 }
 function watch(){
   if(unsub)unsub();
   unsub=F.onSnapshot(ref(token),s=>{
     if(!s.exists()){token=null;try{localStorage.removeItem(KEYT)}catch(e){}showReg();return}
-    drawCard(s.data());
+    const d=s.data(),n=Math.min(d.stamps,TOT),inc=prev!==null&&n>prev;
+    prev=n;drawCard(d,inc);
   },()=>showReg());
 }
 function keep(){try{localStorage.setItem(KEYT,token)}catch(e){}history.replaceState(null,"","#c="+token)}
 $("mk").onclick=async()=>{
   const n=$("nm").value.trim();if(!n){$("nm").focus();return}
+  const ph=digits($("ph").value);
   token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("")+"zl";
   $("mk").disabled=true;$("regmsg").textContent="";
-  try{await F.setDoc(ref(token),{name:n.slice(0,40),stamps:0,redeemed:0,createdAt:F.serverTimestamp(),lastStamp:null});keep();watch()}
+  const data={name:n.slice(0,40),stamps:0,redeemed:0,createdAt:F.serverTimestamp(),lastStamp:null};
+  if(ph)data.phone=ph.slice(0,20);
+  try{await F.setDoc(ref(token),data);keep();watch()}
   catch(e){token=null;$("mk").disabled=false;$("regmsg").textContent="No se pudo crear la tarjeta. Revisá la conexión y las reglas de Firestore."}
 };
 $("zoom").onclick=()=>{qr($("bigqr"),"ZEELA:"+token);$("big").hidden=false};
 $("big").onclick=()=>{$("big").hidden=true};
-if(token){keep();watch()}else showReg();
+
+/* ---- ajustes compartidos ---- */
+function fillCfg(){
+  const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+  set("cp",CFG.prize);set("ct",CFG.total);set("cw",CFG.wa||"");set("ci",CFG.ig||"");set("nt",CFG.notice||"");
+}
+F.onSnapshot(cref,s=>{
+  CFG={...DEF,...(s.exists()?s.data():{})};
+  TOT=Math.max(3,Math.min(12,parseInt(CFG.total,10)||6));
+  if(lastCard)drawCard(lastCard,false);
+  if(user){drawAll();fillCfg()}
+},()=>{});
 
 /* ---- salón ---- */
-let cards=[],lunsub=null,stream=null,raf=0;
 const act=async(id,c)=>{
-  try{await F.updateDoc(ref(id),c.stamps>=TOT?{stamps:0,redeemed:F.increment(1)}:{stamps:F.increment(1),lastStamp:F.serverTimestamp()});return true}
+  try{await F.updateDoc(ref(id),c.stamps>=TOT?{stamps:0,redeemed:F.increment(1)}:{stamps:F.increment(1),lastStamp:F.serverTimestamp(),visits:F.arrayUnion(Date.now())});return true}
   catch(e){$("hit").innerHTML='<p class="err">No se pudo guardar. Revisá tu sesión y las reglas.</p>';return false}
 };
+const typing=()=>{const a=document.activeElement;return a&&a.tagName==="INPUT"&&$("list").contains(a)};
 function drawList(){
-  $("list").innerHTML=cards.length?cards.map(c=>{const d=ds(c);return `<div class="cl"><div><b>${esc(c.name)}</b><div class="dots">${dots(c.stamps)}</div><div class="small">${d===null?"Sin visitas todavía":d===0?"Hoy":"Hace "+d+" días"}</div></div><button class="btn ghost" data-id="${c.id}">${c.stamps>=TOT?"Canjear premio":"Sumar sello"}</button></div>`}).join(""):'<p class="small">Todavía no hay clientas. Compartí el QR del cartel.</p>';
-  $("list").querySelectorAll("button").forEach(b=>b.onclick=()=>act(b.dataset.id,cards.find(c=>c.id===b.dataset.id)));
-  const ms=[];
-  cards.forEach(c=>{const d=ds(c),n=c.name;
-    if(c.stamps>=TOT)ms.push({t:n+" tiene el premio listo",m:n+", completaste tu tarjeta. Tu semipermanente es gratis, ¿cuándo te esperamos? 🎉"});
-    else if(c.stamps===TOT-1)ms.push({t:n+" está a 1 sello del premio",m:n+", te falta 1 sello para tu semi gratis 💅 ¿Te esperamos esta semana?"});
-    if(d!==null&&d>=30)ms.push({t:n+" no viene hace "+d+" días",m:"¡Hola "+n+"! Te extrañamos en Zeela. Esta semana tu visita suma doble sello ✨"});
+  const q=($("sr").value||"").trim().toLowerCase();
+  const rows=cards.filter(c=>c.name.toLowerCase().includes(q));
+  $("list").innerHTML=rows.length?rows.map(c=>{const d=ds(c);
+    return `<div class="cl" style="flex-wrap:wrap"><div><b>${esc(c.name)}</b>${c.phone?' <span class="small">· WhatsApp</span>':""}<div class="dots">${dots(c.stamps)}</div><div class="small">${d===null?"Sin visitas todavía":d===0?"Hoy":"Hace "+d+" días"}</div></div><div class="btns"><button class="btn ghost" data-a="s" data-id="${c.id}">${c.stamps>=TOT?"Canjear":"Sumar sello"}</button><button class="btn ghost" data-a="e" data-id="${c.id}">Editar</button></div>${c.id===openId?`<div style="width:100%"><input value="${esc(c.phone||"")}" placeholder="WhatsApp con código de país"><div class="btns"><button class="btn ghost" data-a="p" data-id="${c.id}">Guardar número</button><button class="btn ghost" data-a="d" data-id="${c.id}">${delId===c.id?"¿Seguro? Tocá otra vez":"Eliminar clienta"}</button></div></div>`:""}</div>`}).join(""):'<p class="small">No hay clientas para mostrar. Compartí el QR del cartel.</p>';
+  $("list").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.id,c=cards.find(x=>x.id===id),a=b.dataset.a;
+    try{
+      if(a==="s")await act(id,c);
+      else if(a==="e"){openId=openId===id?null:id;delId=null;drawList()}
+      else if(a==="p"){await F.updateDoc(ref(id),{phone:digits(b.closest("div[style]").querySelector("input").value).slice(0,20)});b.textContent="Guardado"}
+      else if(a==="d"){if(delId===id){await F.deleteDoc(ref(id));delId=null;openId=null}else{delId=id;drawList()}}
+    }catch(e){$("hit").innerHTML='<p class="err">No se pudo completar. Revisá las reglas.</p>'}
   });
-  $("msgs").innerHTML=ms.length?ms.map((x,i)=>`<div class="msg"><b style="font-weight:500">${esc(x.t)}</b><p>${esc(x.m)}</p><div class="btns"><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(x.m)}">Enviar por WhatsApp</a><button class="btn ghost" data-m="${i}">Copiar</button></div></div>`).join(""):'<p class="small">Por ahora no hay avisos pendientes.</p>';
+}
+function drawMsgs(){
+  const pz=CFG.prize.toLowerCase(),ms=[];
+  cards.forEach(c=>{const d=ds(c),n=c.name,p=digits(c.phone);
+    if(c.stamps>=TOT)ms.push({t:n+" tiene el premio listo",m:n+", completaste tu tarjeta. Tu "+pz+" es gratis, ¿cuándo te esperamos? 🎉",p});
+    else if(c.stamps===TOT-1)ms.push({t:n+" está a 1 sello del premio",m:n+", te falta 1 sello para tu "+pz+" 💅 ¿Te esperamos esta semana?",p});
+    if(d!==null&&d>=30)ms.push({t:n+" no viene hace "+d+" días",m:"¡Hola "+n+"! ¿Tenés crecimiento? Te extrañamos en Zeela. ¿Te armamos un turno esta semana? ✨",p});
+  });
+  $("msgs").innerHTML=ms.length?ms.map((x,i)=>`<div class="msg"><b style="font-weight:500">${esc(x.t)}</b><p>${esc(x.m)}</p><div class="btns"><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${x.p?x.p:""}?text=${encodeURIComponent(x.m)}">${x.p?"WhatsApp directo":"Enviar por WhatsApp"}</a><button class="btn ghost" data-m="${i}">Copiar</button></div></div>`).join(""):'<p class="small">Por ahora no hay avisos pendientes.</p>';
   $("msgs").querySelectorAll("button[data-m]").forEach(b=>b.onclick=()=>{
     const t=ms[+b.dataset.m].m;
     try{navigator.clipboard.writeText(t).then(()=>b.textContent="Copiado",()=>b.textContent="Mantené apretado el texto")}catch(e){b.textContent="Mantené apretado el texto"}
   });
 }
+function drawStats(){
+  const D=864e5,now=Date.now(),vs=cards.flatMap(c=>c.visits||[]);
+  const cnt=(a,b)=>vs.filter(t=>t>=a&&t<b).length;
+  const wk=cnt(now-7*D,now+1),mo=cnt(now-30*D,now+1);
+  const nuevas=cards.filter(c=>c.createdAt&&c.createdAt.toMillis&&now-c.createdAt.toMillis()<7*D).length;
+  const premios=cards.reduce((a,c)=>a+(c.redeemed||0),0);
+  const inact=cards.filter(c=>{const d=ds(c);return d!==null&&d>=30}).length;
+  const cerca=cards.filter(c=>c.stamps===TOT-1).length;
+  const k=[[cards.length,"Clientas"],[nuevas,"Nuevas (7 días)"],[wk,"Visitas (7 días)"],[mo,"Visitas (30 días)"],[premios,"Premios canjeados"],[cerca,"A 1 sello del premio"],[inact,"Sin venir hace 30+ días"]];
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const days=Array.from({length:7},(_,i)=>{const s=t0.getTime()-(6-i)*D;return{n:cnt(s,s+D),l:["D","L","M","M","J","V","S"][new Date(s).getDay()]}});
+  const mx=Math.max(1,...days.map(d=>d.n));
+  const top=cards.map(c=>({n:c.name,v:(c.visits||[]).length})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
+  $("stats").innerHTML=`<h2>Números del salón</h2><div class="kpis">${k.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("")}</div><h2 style="margin-top:18px">Visitas, últimos 7 días</h2><div class="bars">${days.map(d=>`<div><em>${d.n}</em><i style="height:${Math.round(d.n/mx*70)}px"></i>${d.l}</div>`).join("")}</div><h2 style="margin-top:18px">Las más fieles</h2>${top.length?top.map((x,i)=>`<div class="cl"><b>${i+1}. ${esc(x.n)}</b><span class="small">${x.v} visitas</span></div>`).join(""):'<p class="small">Todavía no hay visitas registradas.</p>'}`;
+}
+function drawAll(){if(!typing())drawList();drawMsgs();drawStats()}
+$("sr").oninput=drawList;
 A.onAuthStateChanged(auth,u=>{
-  $("login").hidden=!!u;$("pan").hidden=!u;
+  user=u;$("login").hidden=!!u;$("pan").hidden=!u;
   if(lunsub){lunsub();lunsub=null}
   if(u){
-    qr($("poster"),location.origin+location.pathname);
-    lunsub=F.onSnapshot(F.query(F.collection(db,"cards"),F.orderBy("createdAt","desc")),s=>{cards=s.docs.map(d=>({id:d.id,...d.data()}));drawList()},()=>{$("list").textContent="Sin permiso para ver las clientas. Revisá el UID en las reglas."});
+    qr($("poster"),location.origin+location.pathname);fillCfg();
+    lunsub=F.onSnapshot(F.query(F.collection(db,"cards"),F.orderBy("createdAt","desc")),s=>{cards=s.docs.map(d=>({id:d.id,...d.data()}));drawAll()},()=>{$("list").textContent="Sin permiso para ver las clientas. Revisá el UID en las reglas."});
   }
 });
 $("go").onclick=async()=>{$("lmsg").textContent="";try{await A.signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}catch(e){$("lmsg").textContent="Email o clave incorrectos."}};
 $("out").onclick=()=>A.signOut(auth);
+const saveCfg=async(o,el,ok)=>{try{await F.setDoc(cref,o,{merge:true});$(el).textContent=ok}catch(e){$(el).textContent="No se pudo guardar. Revisá las reglas de Firestore (sección config)."}};
+$("cs").onclick=()=>saveCfg({prize:$("cp").value.trim().slice(0,50)||DEF.prize,total:Math.max(3,Math.min(12,parseInt($("ct").value,10)||6)),wa:digits($("cw").value).slice(0,20),ig:$("ci").value.replace(/[@\s]/g,"").slice(0,40)},"cm","Ajustes guardados.");
+$("pub").onclick=()=>saveCfg({notice:$("nt").value.trim().slice(0,200)},"ntmsg","Aviso publicado.");
+$("unpub").onclick=()=>{$("nt").value="";saveCfg({notice:""},"ntmsg","Aviso quitado.")};
 
 function stopScan(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("scanbox").hidden=true}
 async function found(t){
@@ -269,6 +410,8 @@ $("scan").onclick=async()=>{
   tick();
 };
 $("stop").onclick=stopScan;
+
+if(token){keep();watch()}else showReg();
 }
 
 if(cfg.projectId&&cfg.projectId!=="PEGAR"){main()}
