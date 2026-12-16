@@ -132,6 +132,7 @@ label.small{display:block;margin-top:8px}
           <div><h2>Tu código</h2><p class="small" style="margin:0">Mostralo en la caja para sumar tu sello. Para tenerla siempre a mano: en iPhone tocá Compartir y “Agregar a inicio”; en Android, el menú ⋮ y “Agregar a pantalla de inicio”.</p><button class="btn ghost" id="zoom" style="margin-top:10px">Agrandar código</button></div>
         </div>
       </div>
+      <div class="glass card" id="pushc" hidden><h2>Avisos y promos</h2><p class="small" style="margin:0 0 10px">Recibí avisos en tu celu cuando haya promos o te falte poco para tu premio. Los podés apagar cuando quieras.</p><button class="btn" id="push">Activar avisos</button><p class="small" id="pushmsg" style="margin:8px 0 0"></p></div>
       <div class="glass card"><div class="btns" id="lkb"></div><button class="btn ghost" id="inst" hidden style="margin-top:8px">Instalar en mi celu</button></div>
     </div>
 
@@ -185,6 +186,11 @@ label.small{display:block;margin-top:8px}
           <p class="small" style="margin:0">Cada clienta los ve sola en su tarjeta: cuando le falta poco, cuando hace mucho que no viene y un consejo de uñas distinto cada día.</p>
         </div>
         <div class="glass card">
+          <h2>Promos al celular</h2>
+          <p class="small" id="pcount" style="margin:0 0 8px"></p>
+          <p class="small" style="margin:0">Para mandar una promo: en Firebase entrá a Messaging, tocá “Nueva campaña”, elegí “Notificaciones”, escribí título y texto, elegí tu app web como destino y enviá.</p>
+        </div>
+        <div class="glass card">
           <h2>Para mandar por WhatsApp</h2>
           <p class="small" style="margin:0 0 4px">Si guardaste el número de la clienta, se abre su chat directo.</p>
           <div id="msgs"></div>
@@ -215,6 +221,7 @@ label.small{display:block;margin-top:8px}
 
 <script type="module">
 const cfg={apiKey:"AIzaSyBHd1293qsYvV6ixAhEdMHmMU3JKJtTBH0",authDomain:"zeela-eba30.firebaseapp.com",projectId:"zeela-eba30",storageBucket:"zeela-eba30.firebasestorage.app",messagingSenderId:"258511613262",appId:"1:258511613262:web:3c67233e54882e1288021f"};
+const VAPID="PEGAR";
 const KEYT="zeela-token",U="https://www.gstatic.com/firebasejs/10.12.2/";
 let TOT=6;
 const DEF={prize:"Semipermanente gratis",total:6,wa:"",ig:"zeela_nails",notice:""};
@@ -274,6 +281,9 @@ function drawCard(d,inc){
   const w=digits(CFG.wa),ig=String(CFG.ig||"").replace(/[@\s]/g,"");
   $("lkb").innerHTML=(w?`<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${encodeURIComponent("Hola Zeela! Soy "+d.name+", quiero pedir un turno 💅")}">Pedir turno</a>`:"")+(ig?`<a class="btn ghost" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(ig)}">Instagram</a>`:"");
   qr($("qr"),"ZEELA:"+token);
+  const on=!!d.fcm&&typeof Notification!=="undefined"&&Notification.permission==="granted";
+  $("pushc").hidden=VAPID==="PEGAR";$("push").hidden=on;
+  if(on)$("pushmsg").textContent="Avisos activados ✓";
   if(inc&&n>=TOT)confetti();
 }
 function watch(){
@@ -295,6 +305,22 @@ $("mk").onclick=async()=>{
   try{await F.setDoc(ref(token),data);keep();watch()}
   catch(e){token=null;$("mk").disabled=false;$("regmsg").textContent="No se pudo crear la tarjeta. Revisá la conexión y las reglas de Firestore."}
 };
+async function enablePush(){
+  const m=t=>{$("pushmsg").textContent=t};
+  try{
+    if(typeof Notification==="undefined"||!("serviceWorker" in navigator)){m("En iPhone: primero tocá Compartir y “Agregar a inicio”, abrí Zeela desde ahí y activá los avisos.");return}
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){m("No se activaron los avisos. Podés cambiarlo en los ajustes del navegador.");return}
+    const M=await import(U+"firebase-messaging.js");
+    const reg=await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    await navigator.serviceWorker.ready;
+    const tk=await M.getToken(M.getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:reg});
+    if(!tk){m("No se pudo activar. Probá de nuevo.");return}
+    await F.updateDoc(ref(token),{fcm:tk});
+    m("¡Listo! Te vamos a avisar.");
+  }catch(e){m("No se pudo activar los avisos. Probá de nuevo más tarde.")}
+}
+$("push").onclick=enablePush;
 $("zoom").onclick=()=>{qr($("bigqr"),"ZEELA:"+token);$("big").hidden=false};
 $("big").onclick=()=>{$("big").hidden=true};
 
@@ -359,7 +385,7 @@ function drawStats(){
   const top=cards.map(c=>({n:c.name,v:(c.visits||[]).length})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
   $("stats").innerHTML=`<h2>Números del salón</h2><div class="kpis">${k.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("")}</div><h2 style="margin-top:18px">Visitas, últimos 7 días</h2><div class="bars">${days.map(d=>`<div><em>${d.n}</em><i style="height:${Math.round(d.n/mx*70)}px"></i>${d.l}</div>`).join("")}</div><h2 style="margin-top:18px">Las más fieles</h2>${top.length?top.map((x,i)=>`<div class="cl"><b>${i+1}. ${esc(x.n)}</b><span class="small">${x.v} visitas</span></div>`).join(""):'<p class="small">Todavía no hay visitas registradas.</p>'}`;
 }
-function drawAll(){if(!typing())drawList();drawMsgs();drawStats()}
+function drawAll(){$("pcount").textContent=cards.filter(c=>c.fcm).length+" de "+cards.length+" clientas activaron los avisos en su celu.";if(!typing())drawList();drawMsgs();drawStats()}
 $("sr").oninput=drawList;
 A.onAuthStateChanged(auth,u=>{
   user=u;$("login").hidden=!!u;$("pan").hidden=!u;
