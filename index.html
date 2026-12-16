@@ -93,6 +93,17 @@ label.small{display:block;margin-top:8px}
 .bars div{flex:1;text-align:center;font-size:12px;color:var(--muted)}
 .bars em{display:block;font-style:normal;margin-bottom:3px}
 .bars i{display:block;background:var(--stamp);opacity:.85;border-radius:8px 8px 3px 3px;min-height:3px;margin-bottom:4px}
+
+:root{--m1:rgba(23,55,46,.62);--m2:rgba(23,55,46,.92)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--m1:rgba(255,255,255,.3);--m2:rgba(255,255,255,.06)}}
+:root[data-theme="dark"]{--m1:rgba(255,255,255,.3);--m2:rgba(255,255,255,.06)}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.slot{width:calc((100% - (var(--cols,3) - 1)*12px)/var(--cols,3))}
+.slot.on{background:radial-gradient(circle at 30% 25%,var(--m1),var(--m2));box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+.slot svg{width:44%}
+.soc{display:flex;justify-content:center;gap:14px;margin-top:28px}
+.soc a{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid var(--line);box-shadow:0 12px 26px -16px rgba(0,0,0,.5)}
+.soc svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 </head>
@@ -129,11 +140,11 @@ label.small{display:block;margin-top:8px}
       <div class="glass card">
         <div class="qr">
           <div class="box" id="qr"></div>
-          <div><h2>Tu código</h2><p class="small" style="margin:0">Mostralo en la caja para sumar tu sello. Para tenerla siempre a mano: en iPhone tocá Compartir y “Agregar a inicio”; en Android, el menú ⋮ y “Agregar a pantalla de inicio”.</p><button class="btn ghost" id="zoom" style="margin-top:10px">Agrandar código</button></div>
+          <div><h2>Tu código</h2><p class="small" style="margin:0">Mostralo en la caja para sumar tu sello. Para tenerla siempre a mano: en iPhone tocá Compartir y “Agregar a inicio”; en Android, el menú ⋮ y “Agregar a pantalla de inicio”.</p><div class="btns" style="margin-top:10px"><button class="btn ghost" id="zoom">Agrandar código</button><button class="btn ghost" id="inst" hidden>Instalar en mi celu</button></div></div>
         </div>
       </div>
       <div class="glass card" id="pushc" hidden><h2>Avisos y promos</h2><p class="small" style="margin:0 0 10px">Recibí avisos en tu celu cuando haya promos o te falte poco para tu premio. Los podés apagar cuando quieras.</p><button class="btn" id="push">Activar avisos</button><p class="small" id="pushmsg" style="margin:8px 0 0"></p></div>
-      <div class="glass card"><div class="btns" id="lkb"></div><button class="btn ghost" id="inst" hidden style="margin-top:8px">Instalar en mi celu</button></div>
+      
     </div>
 
     <div class="glass card">
@@ -215,6 +226,11 @@ label.small{display:block;margin-top:8px}
       </div>
     </div>
   </section>
+<footer class="soc">
+    <a id="ig" hidden target="_blank" rel="noopener" aria-label="Instagram de Zeela Nails"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg></a>
+    <a id="wa" hidden target="_blank" rel="noopener" aria-label="WhatsApp de Zeela Nails"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><g transform="translate(7.2 7.2) scale(.4)"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></svg></a>
+  </footer>
+  <p class="legal">Zeela Nails · General Rodríguez</p>
 </main>
 
 <div id="big" hidden><div id="bigqr"></div><p>Mostrá este código en la caja. Tocá para cerrar.</p></div>
@@ -230,7 +246,8 @@ const TIPS=["Hidratá tus cutículas con aceite todas las noches: las uñas crec
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const digits=s=>String(s||"").replace(/\D/g,"");
-const NAIL='<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 29V11a9 9 0 0 1 18 0v18z"/></svg>';
+const NC=["#f1ead2","#e9b8b0","#a9c1a5","#d9b79c","#c3b5d6","#d98aa0"];
+const nail=i=>`<svg viewBox="0 0 24 30" aria-hidden="true"><path style="fill:${NC[i%NC.length]}" d="M12 2C16.5 2 18.5 8 18.5 14.5 18.5 21 16.5 28 12 28 7.5 28 5.5 21 5.5 14.5 5.5 8 7.5 2 12 2Z"/><path d="M9.3 7.5C9 10 9 13 9.4 15.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 const LOGO=document.querySelector(".brand img").src;
 const dots=n=>Array.from({length:TOT},(_,k)=>`<span class="${k<n?"on":""}"></span>`).join("");
 const qr=(el,t)=>{try{const q=qrcode(0,"L");q.addData(t);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true})}catch(e){el.textContent=t}};
@@ -260,6 +277,12 @@ let token=null,unsub=null,prev=null,lastCard=null,user=null,cards=[],lunsub=null
 /* ---- clienta ---- */
 try{token=new URLSearchParams(location.hash.slice(1)).get("c")||localStorage.getItem(KEYT)}catch(e){}
 const showReg=()=>{$("reg").hidden=false;$("mine").hidden=true;lastCard=null};
+function setSocial(){
+  const w=digits(CFG.wa),ig=String(CFG.ig||"").replace(/[@\s]/g,""),nm=lastCard?lastCard.name:"";
+  $("wa").hidden=!w;$("ig").hidden=!ig;
+  if(w)$("wa").href="https://wa.me/"+w+"?text="+encodeURIComponent("Hola Zeela! "+(nm?"Soy "+nm+". ":"")+"Quiero pedir un turno 💅");
+  if(ig)$("ig").href="https://instagram.com/"+encodeURIComponent(ig);
+}
 function autoNote(d,inc,n,f,pz){
   if(inc)return n>=TOT?`¡Completaste tu tarjeta! Tu ${pz} es gratis 🎉`:`¡Sumaste un sello! Te faltan ${f}.`;
   const days=ds(d);
@@ -272,14 +295,13 @@ function autoNote(d,inc,n,f,pz){
 function drawCard(d,inc){
   lastCard=d;$("reg").hidden=true;$("mine").hidden=false;
   const n=Math.min(d.stamps,TOT),f=TOT-n,pz=CFG.prize.toLowerCase();
-  $("card").innerHTML=`<div class="row"><b style="font-weight:500">Zeela Nails</b><span class="small">${n} de ${TOT} sellos</span></div><div class="big">${f>0?(f===1?"Te falta 1":"Te faltan "+f):"Premio listo"}</div><div class="grid">${Array.from({length:TOT},(_,i)=>i<n?`<div class="slot on">${NAIL}</div>`:'<div class="slot"></div>').join("")}</div><div class="foot"><span class="small">Clienta<b style="color:var(--ink)">${esc(d.name)}</b></span><span class="small r">Premio<b style="color:var(--ink)">${esc(CFG.prize)}</b></span></div>`;
+  $("card").innerHTML=`<div class="row"><b style="font-weight:500">Zeela Nails</b><span class="small">${n} de ${TOT} sellos</span></div><div class="big">${f>0?(f===1?"Te falta 1":"Te faltan "+f):"Premio listo"}</div><div class="grid" style="--cols:${TOT<=4?2:TOT<=9?3:4}">${Array.from({length:TOT},(_,i)=>i<n?`<div class="slot on">${nail(i)}</div>`:'<div class="slot"></div>').join("")}</div><div class="foot"><span class="small">Clienta<b style="color:var(--ink)">${esc(d.name)}</b></span><span class="small r">Premio<b style="color:var(--ink)">${esc(CFG.prize)}</b></span></div>`;
   const ns=[];
   if(CFG.notice)ns.push({t:CFG.notice,s:"Aviso de Zeela Nails"});
   ns.push({t:autoNote(d,inc,n,f,pz),s:"Zeela Nails · ahora"});
   ns.push({t:TIPS[(Date.now()/864e5|0)%TIPS.length],s:"Consejo del día"});
   $("notes").innerHTML=ns.map(x=>`<div class="glass note"><img src="${LOGO}" alt=""><div>${esc(x.t)}<small>${esc(x.s)}</small></div></div>`).join("");
-  const w=digits(CFG.wa),ig=String(CFG.ig||"").replace(/[@\s]/g,"");
-  $("lkb").innerHTML=(w?`<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${encodeURIComponent("Hola Zeela! Soy "+d.name+", quiero pedir un turno 💅")}">Pedir turno</a>`:"")+(ig?`<a class="btn ghost" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(ig)}">Instagram</a>`:"");
+  setSocial();
   qr($("qr"),"ZEELA:"+token);
   const on=!!d.fcm&&typeof Notification!=="undefined"&&Notification.permission==="granted";
   $("pushc").hidden=VAPID==="PEGAR";$("push").hidden=on;
@@ -332,6 +354,7 @@ function fillCfg(){
 F.onSnapshot(cref,s=>{
   CFG={...DEF,...(s.exists()?s.data():{})};
   TOT=Math.max(3,Math.min(12,parseInt(CFG.total,10)||6));
+  setSocial();
   if(lastCard)drawCard(lastCard,false);
   if(user){drawAll();fillCfg()}
 },()=>{});
@@ -437,6 +460,7 @@ $("scan").onclick=async()=>{
 };
 $("stop").onclick=stopScan;
 
+setSocial();
 if(token){keep();watch()}else showReg();
 }
 
